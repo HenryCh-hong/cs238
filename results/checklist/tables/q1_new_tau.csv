@@ -1,0 +1,10 @@
+lam,tau_bp,history,purchases_differ,greedy_stops_exact_buys,date,q_prev,exact_bought,greedy_bought,q_exact,q_greedy,greedy_one_step_net_A,greedy_one_step_net_B,exact_predicted_advantage_bp
+1,0.0,own_path_count,0.0,0.0,,,,,,,,,
+1,0.5,own_path_count,1.0,1.0,,,,,,,,,
+1,2.0,own_path,,,2018-12-14,1.0,A,,0.0,1.0,-6.8113196789468e-08,-9.996033181197528e-06,
+1,2.0,same_start,,,2018-12-14,1.0,A,,0.0,1.0,,,2.462275914736321e-05
+1,2.0,own_path_count,3.0,3.0,,,,,,,,,
+5,0.0,own_path_count,9.0,9.0,,,,,,,,,
+5,0.5,own_path_count,10.0,10.0,,,,,,,,,
+5,2.0,same_start,,,2022-06-22,0.0,A,,1.0,0.0,,,0.0005813692576831598
+5,2.0,own_path_count,3.0,3.0,,,,,,,,,

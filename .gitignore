@@ -13,3 +13,6 @@ data/processed/*.parquet
 results/logs/*.csv
 results/logs/*.csv.gz
 .claude/
+# December 2026 checklist runs: replay logs and the per-date open prices of the timing check stay local, like results/logs
+results/checklist/logs/*.csv.gz
+results/local_inverse/next_open_dates_*.csv

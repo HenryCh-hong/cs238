@@ -87,8 +87,7 @@ def exp1_policy_comparison(cfg, workers, max_dates):
 
 
 def exp2_voi_calibration(cfg, workers, max_dates):
-    from src.planner import solve
-    from src.policies import ForecastVault, run_episode
+    from src.same_start import baseline_q_prev, same_start_full, same_start_summary
 
     rows = []
     for lam in LAMS:
@@ -99,34 +98,20 @@ def exp2_voi_calibration(cfg, workers, max_dates):
         ev = archive.loc[eval_mask].reset_index(drop=True)
         if max_dates:
             ev = ev.iloc[:max_dates]
-        # reference position path: the free-only policy's own q_prev (same for every arm)
-        if log_path.exists():
-            lg = pd.read_csv(log_path, parse_dates=["date"])
-            qp = dict(zip(lg.loc[lg.policy == "free_only", "date"], lg.loc[lg.policy == "free_only", "q_prev"]))
-        else:
-            qp = {}
+        # Reference position path: never buy's own previous position, one record per date (no silent q_prev = 0).
+        if not log_path.exists():
+            raise FileNotFoundError(f"{log_path} is missing; run exp1 first (the same-start comparison needs it)")
+        lg = pd.read_csv(log_path, parse_dates=["date"])
+        qp_arr = baseline_q_prev(lg, ev["date"], baseline="free_only", check_chain=not max_dates)
+        qp = dict(zip(pd.to_datetime(ev["date"]), qp_arr))
         settings = settings_from_cfg(c)
-        p, setup = settings.params, settings.setup
+        p = settings.params
         cf = voi_counterfactuals(ev, schedule, qp, p)
-        # full adaptive policies from the same reference position
+        # full adaptive policies from the same reference position; final positions are logged
         opt, myo = make_policies(c, ("optimal_voi", "myopic_voi"))
-        full = []
-        for i, row in enumerate(ev.itertuples(index=False)):
-            t = pd.Timestamp(row.date)
-            q_prev = int(qp.get(t, 0))
-            b0 = schedule.model_for(t, i).belief({"y0": float(row.free_forecast)})
-            G0, q0 = choose_position(*b0.return_moments(), q_prev, p)
-            r = float(row.realized_return)
-            u0 = realized_utility(q0, r, q_prev, p)
-            plan = solve(b0, frozenset(("A", "B")), settings.budget, setup, q_prev, n_nodes=settings.n_quad)
-            rec = {"date": t, "pred_full_opt": plan.value - G0}
-            for name, pol in (("opt", opt), ("myo", myo)):
-                vault = ForecastVault({"A": float(row.rf_forecast), "B": float(row.gb_forecast)}, dict(settings.costs))
-                ep = run_episode(pol, b0, vault, setup, q_prev, np.random.default_rng(0))
-                rec[f"real_full_{name}"] = realized_utility(ep.q, r, q_prev, p) - ep.total_cost - u0
-                rec[f"buys_{name}"] = len(ep.purchases)
-            full.append(rec)
-        cf = cf.merge(pd.DataFrame(full), on="date")
+        full = same_start_full(ev, schedule, qp_arr, settings, (opt, myo), names=("opt", "myo"))
+        cf = cf.merge(full.drop(columns=[k for k in ("q_prev", "G0", "q0", "m0", "v0", "realized_return")]),
+                      on="date", validate="one_to_one")
         cf["lam"] = lam
         cf.to_csv(TABLES / f"exp2_counterfactuals_lam{lam:g}.csv.gz", index=False)
         for arm in ("A", "B", "AB"):
@@ -136,10 +121,13 @@ def exp2_voi_calibration(cfg, workers, max_dates):
         pred = cf["pred_full_opt"].to_numpy() * 1e4
         real = cf["real_full_opt"].to_numpy() * 1e4
         ci = mean_ci(real, n_boot=2000, seed=int(c["seed"]))
+        counts = same_start_summary(cf, "opt")  # purchases and position changes kept in separate fields
         rows.append(pd.DataFrame([{"arm": "full_optimal_policy(net)", "bin": "all", "n": len(cf), "lam": lam,
                                    "pred_mean_bp": pred.mean(), "real_mean_bp": ci["estimate"],
                                    "real_ci_lo_bp": ci["lo"], "real_ci_hi_bp": ci["hi"],
-                                   "frac_dates_with_purchase": float((cf["buys_opt"] > 0).mean())}]))
+                                   "frac_dates_with_purchase": counts["frac_dates_with_purchase"],
+                                   "frac_position_changed": counts["frac_position_changed"],
+                                   "n_position_changed": counts["n_position_changed"]}]))
     tab = pd.concat(rows, ignore_index=True)
     _save(tab, "exp2_voi_calibration")
     return tab

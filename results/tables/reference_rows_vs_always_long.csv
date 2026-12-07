@@ -1,0 +1,3 @@
+lam,policy,baseline,n_dates,mean_diff_bp,ci_lo_bp,ci_hi_bp
+1.0,optimal_voi,always_long,2984,-3.338144032424434,-5.836913545549533,-1.031411414785403
+5.0,optimal_voi,always_long,2984,-0.2232566258348218,-3.73880587496059,3.4573728743572762

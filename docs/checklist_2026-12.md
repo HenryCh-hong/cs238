@@ -86,3 +86,15 @@ Both are the only `DIFFERS` rows of `results/checklist/verification.csv`; its `n
 
 Provenance of the Appendix F numbers: the portfolio values are recomputed from archived decisions (`archived` in
 `verification.csv`); the timing check is `new` because it uses open prices from the separate local download.
+
+## Table X margin columns and forecast training windows (December 6 revision, second pass)
+
+- `checklist_analysis.calibration_window` reads each fitting-window manifest (`results/tables/exp4_lam1_n*_manifest.json`,
+  `first_belief_model`) and computes the margin: fitted mean of r minus the threshold for going long, lam v + tau, with
+  v the fitted variance of r given y0. Values (bp): +4.29 (250 fit days), +6.44 (500), +4.13 (1,000), +0.63 (2,000),
+  +0.11 (4,010); NEVER BUY was long on 99.3, 100.0, 91.8, 86.2 and 73.5% of test days. Using the unconditional variance
+  gives the same values to two decimals. Rows "margin" of `verification.csv`; columns `margin_bp`,
+  `never_buy_long_share` of `results/checklist/tables/calibration_window.csv`.
+- `forecast_dispersion` adds the training-window length of the walk-forward forecast models: 5.0-20.8 years behind the
+  fit-period forecasts and 20.8-32.8 years behind the test-period forecasts (`n_train` 1,260-5,250 and 5,250-8,253).
+- The code of the report's post-replay analyses is in commit `fb72229` on `main`.
